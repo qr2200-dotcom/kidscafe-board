@@ -1,0 +1,49 @@
+name: 빈자리 업데이트
+
+on:
+  schedule:
+    # 한국시간 07:00~22:59 사이 30분마다 (GitHub 사정으로 몇 분 늦게 돌 수 있음)
+    - cron: '*/30 22,23,0-13 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 빈자리 수집
+        shell: pwsh
+        run: ./kidscafe.ps1 -NoOpen -OutDir site
+
+      - name: 시설 목록 캐시 저장
+        run: |
+          if ! git diff --quiet -- facilities.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add facilities.json
+            git commit -m "시설 목록 갱신"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

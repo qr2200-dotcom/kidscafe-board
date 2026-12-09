@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서울형 키즈카페 빈자리 현황판</title>
+<style>
+  :root {
+    --ok: #1a7f37; --ok-bg: #e6f6ea;
+    --few: #8a5a00; --few-bg: #fff3cd;
+    --full: #8c959f; --full-bg: #f3f4f6;
+    --off: #cf222e; --line: #e3e6ea; --accent: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #1f2328; background: #f6f7f9; }
+  header { padding: 14px 16px 10px; background: #fff; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .meta { font-size: 12px; color: #6e7781; line-height: 1.5; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+  .controls .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-right: 8px; }
+  .controls button { border: 1px solid #d0d7de; background: #fff; border-radius: 14px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  .controls button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .controls input[type=date] { font-size: 13px; padding: 2px 4px; }
+  .controls label { cursor: pointer; user-select: none; }
+  .legend { font-size: 12px; color: #57606a; margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .wrap { overflow: auto; max-height: calc(100vh - 170px); background: #fff; }
+  table { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 6px; vertical-align: top; background: #fff; }
+  thead th { position: sticky; top: 0; z-index: 3; background: #f6f8fa; white-space: nowrap; text-align: center; font-weight: 600; }
+  thead th.off { color: var(--off); background: #fff5f5; }
+  thead th small { display: block; font-weight: 400; font-size: 10px; }
+  th.fac, td.fac { position: sticky; left: 0; z-index: 2; min-width: 150px; max-width: 190px; text-align: left; }
+  thead th.fac { z-index: 4; }
+  td.fac .nm { font-weight: 600; font-size: 13px; }
+  td.fac .sub { color: #6e7781; font-size: 11px; margin-top: 2px; }
+  td.fac .x { float: right; border: 0; background: none; color: #afb8c1; cursor: pointer; font-size: 14px; padding: 0 2px; }
+  td.fac .x:hover { color: var(--off); }
+  td.c { min-width: 78px; cursor: pointer; }
+  td.c:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+  td.c.ok { background: var(--ok-bg); }
+  td.c.few { background: var(--few-bg); }
+  td.c.full { background: var(--full-bg); }
+  td.c.na { background: #fafbfc; cursor: default; }
+  td.c.na:hover { outline: none; }
+  .tot { font-size: 15px; font-weight: 700; }
+  .ok .tot { color: var(--ok); } .few .tot { color: var(--few); } .full .tot { color: var(--full); }
+  .ampm { font-size: 10px; color: #57606a; margin-bottom: 2px; }
+  .slot { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; white-space: nowrap; }
+  .slot.n { color: #a0a7b0; }
+  .slot b { font-weight: 600; }
+  .muted { color: #a0a7b0; font-size: 11px; }
+  .fav { color: #d4a72c; }
+  footer { font-size: 12px; color: #6e7781; padding: 10px 16px 30px; line-height: 1.6; }
+  footer button { font-size: 12px; }
+  .empty { padding: 30px; text-align: center; color: #6e7781; }
+</style>
+</head>
+<body>
+<header>
+  <h1>서울형 키즈카페 빈자리 현황판</h1>
+  <div class="meta" id="meta"></div>
+  <div class="controls">
+    <div class="grp" id="quick">
+      <button data-q="all">전체</button>
+      <button data-q="today">오늘</button>
+      <button data-q="week">이번 주</button>
+      <button data-q="wk1">이번 주말</button>
+      <button data-q="wk2">다음 주말</button>
+    </div>
+    <div class="grp">
+      <input type="date" id="from"> ~ <input type="date" id="to">
+    </div>
+    <div class="grp" id="mode">
+      <button data-m="all">모든 날</button>
+      <button data-m="work">평일만</button>
+      <button data-m="off">주말·공휴일만</button>
+    </div>
+    <div class="grp">
+      <label><input type="checkbox" id="onlyAvail"> 빈자리 있는 것만</label>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--ok-bg);border:1px solid #9ad3a8"></i>여유(3자리 이상)</span>
+    <span><i style="background:var(--few-bg);border:1px solid #e5c76b"></i>1~2자리</span>
+    <span><i style="background:var(--full-bg);border:1px solid #c9ced4"></i>마감</span>
+    <span id="rule"></span>
+    <span>칸을 누르면 예약 페이지가 열려요</span>
+  </div>
+</header>
+<div class="wrap"><table id="board"></table></div>
+<footer id="foot"></footer>
+
+<script>
+const DATA = /*__DATA__*/null;
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const MIN = DATA.weekdayMinStart || '1600';
+const HIDE_KEY = 'kidscafe_hidden';
+let hidden = new Set(JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'));
+const state = { from: DATA.dates[0], to: DATA.dates[DATA.dates.length - 1], mode: 'all', onlyAvail: false, quick: 'all' };
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toDate = (s) => new Date(s + 'T00:00:00');
+const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const hm = (t) => String(t).padStart(4, '0').slice(0, 2) + ':' + String(t).padStart(4, '0').slice(2);
+const isOff = (s) => { const w = toDate(s).getDay(); return w === 0 || w === 6 || !!DATA.holidays[s]; };
+
+function shortAge(t) {
+  const m = /(\d{4})년생\s*~\s*(\d{4})년생/.exec(t || '');
+  return m ? m[2] + '~' + m[1] + '년생' : (t || '');
+}
+
+function relevantSlots(fac, ds) {
+  const day = fac.days[ds];
+  if (!day || day.s !== 'open') return null;
+  let slots = (day.slots || []).slice();
+  if (!isOff(ds)) slots = slots.filter((x) => String(x.b).padStart(4, '0') >= MIN);
+  if (ds === DATA.today) slots = slots.map((x) => (String(x.e) <= DATA.nowHm ? Object.assign({}, x, { l: 0, ended: true }) : x));
+  slots.sort((a, b) => String(a.b).localeCompare(String(b.b)));
+  return slots;
+}
+
+function cellInfo(fac, ds) {
+  const day = fac.days[ds];
+  if (!day) return { cls: 'na', html: '<span class="muted">-</span>', total: 0 };
+  if (day.s === 'closed') return { cls: 'na', html: '<span class="muted">' + esc(day.r || '휴관') + '</span>', total: 0 };
+  if (day.s === 'notopen') return { cls: 'na', html: '<span class="muted">오픈 전</span>', total: 0 };
+  if (day.s === 'none') return { cls: 'na', html: '<span class="muted">예약불가</span>', total: 0 };
+  if (day.s === 'err') return { cls: 'na', html: '<span class="muted">조회 실패</span>', total: 0 };
+  const slots = relevantSlots(fac, ds);
+  if (!slots.length) return { cls: 'na', html: '<span class="muted">' + (isOff(ds) ? '회차 없음' : hm(MIN) + ' 이후 없음') + '</span>', total: 0 };
+  const total = slots.reduce((a, x) => a + x.l, 0);
+  let h = '<div class="tot">' + total + '<span style="font-size:11px;font-weight:400">자리</span></div>';
+  if (isOff(ds)) {
+    const am = slots.filter((x) => String(x.b).padStart(4, '0') < '1200').reduce((a, x) => a + x.l, 0);
+    h += '<div class="ampm">오전 ' + am + ' · 오후 ' + (total - am) + '</div>';
+  }
+  h += slots.map((x) => '<div class="slot ' + (x.l > 0 ? 'y' : 'n') + '"><span>' + hm(x.b) + '</span><b>' +
+    (x.ended ? '종료' : x.l) + '</b></div>').join('');
+  return { cls: total === 0 ? 'full' : total <= 2 ? 'few' : 'ok', html: h, total: total };
+}
+
+function visibleDates() {
+  return DATA.dates.filter((d) => d >= state.from && d <= state.to &&
+    (state.mode === 'all' || (state.mode === 'off' ? isOff(d) : !isOff(d))));
+}
+
+function render() {
+  let dates = visibleDates();
+  let facs = DATA.facilities.filter((f) => !hidden.has(f.id));
+  if (state.onlyAvail) {
+    facs = facs.filter((f) => dates.some((d) => cellInfo(f, d).total > 0));
+    dates = dates.filter((d) => facs.some((f) => cellInfo(f, d).total > 0));
+  }
+  const tbl = $('#board');
+  if (!dates.length || !facs.length) {
+    tbl.innerHTML = '<tr><td class="empty">조건에 맞는 날짜나 시설이 없어요.</td></tr>';
+  } else {
+    let h = '<thead><tr><th class="fac">시설 (기준점에서 거리)</th>';
+    for (const d of dates) {
+      const dt = toDate(d);
+      h += '<th class="' + (isOff(d) ? 'off' : '') + '">' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' (' + DOW[dt.getDay()] + ')' +
+        (DATA.holidays[d] ? '<small>' + esc(DATA.holidays[d]) + '</small>' : d === DATA.today ? '<small>오늘</small>' : '') + '</th>';
+    }
+    h += '</tr></thead><tbody>';
+    for (const f of facs) {
+      h += '<tr><td class="fac"><button class="x" title="이 시설 숨기기" data-hide="' + esc(f.id) + '">×</button>' +
+        '<div class="nm">' + (f.fav ? '<span class="fav">★</span> ' : '') + esc(f.short) + '</div>' +
+        '<div class="sub">' + f.dist + 'km · ' + esc(shortAge(f.ageText)) + (f.ageOk ? '' : ' <b style="color:#cf222e">(연령 확인)</b>') + '</div></td>';
+      for (const d of dates) {
+        const c = cellInfo(f, d);
+        h += '<td class="c ' + c.cls + '"' + (c.cls === 'na' ? '' : ' data-id="' + esc(f.id) + '" data-d="' + d + '"') + '>' + c.html + '</td>';
+      }
+      h += '</tr>';
+    }
+    tbl.innerHTML = h + '</tbody>';
+  }
+  document.querySelectorAll('#quick button').forEach((b) => b.classList.toggle('on', b.dataset.q === state.quick));
+  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === state.mode));
+  $('#from').value = state.from; $('#to').value = state.to;
+  const hiddenFacs = DATA.facilities.filter((f) => hidden.has(f.id));
+  $('#foot').innerHTML =
+    (hiddenFacs.length ? '숨긴 시설 ' + hiddenFacs.length + '곳: ' + hiddenFacs.map((f) => esc(f.short)).join(', ') +
+      ' <button id="unhide">모두 다시 보이기</button><br>' +
+      '계속 빼고 싶으면 config.json 의 "exclude" 에 시설 이름(예: "' + esc(hiddenFacs[0].short.split(' ').pop()) + '")을 넣어 두세요.<br>' : '') +
+    '단체 회차는 빼고 개인/공용 회차만 셌어요. 거리는 직선거리예요. 남은 자리는 이 페이지를 만든 시점(' + esc(DATA.generatedAt) + ') 기준이에요.';
+}
+
+function setQuick(q) {
+  const first = DATA.dates[0], last = DATA.dates[DATA.dates.length - 1];
+  const t = toDate(DATA.today);
+  const satOffset = (6 - t.getDay() + 7) % 7;
+  const sat = new Date(t); sat.setDate(t.getDate() + satOffset);
+  let from = first, to = last;
+  if (q === 'today') { from = to = DATA.today; }
+  else if (q === 'week') { const sun = new Date(t); sun.setDate(t.getDate() + ((7 - t.getDay()) % 7)); to = fmt(sun); }
+  else if (q === 'wk1' || q === 'wk2') {
+    const s = new Date(sat); if (q === 'wk2') s.setDate(s.getDate() + 7);
+    if (t.getDay() === 0 && q === 'wk1') { from = to = DATA.today; }
+    else { const e = new Date(s); e.setDate(s.getDate() + 1); from = fmt(s); to = fmt(e); }
+    if (from < DATA.today) from = DATA.today;
+  }
+  state.quick = q; state.from = from; state.to = to;
+  if (q !== 'all') state.mode = 'all';
+  render();
+}
+
+document.addEventListener('click', (e) => {
+  const q = e.target.closest('#quick button'); if (q) return setQuick(q.dataset.q);
+  const m = e.target.closest('#mode button'); if (m) { state.mode = m.dataset.m; return render(); }
+  const x = e.target.closest('[data-hide]');
+  if (x) { hidden.add(x.dataset.hide); localStorage.setItem(HIDE_KEY, JSON.stringify([...hidden])); return render(); }
+  if (e.target.id === 'unhide') { hidden.clear(); localStorage.setItem(HIDE_KEY, '[]'); return render(); }
+  const c = e.target.closest('td.c[data-id]');
+  if (c) {
+    const [y, mo] = c.dataset.d.split('-');
+    window.open(DATA.base + '/user/kidsCafeResve/BD_selectKidsCafeResveCal.do?q_fcltyId=' + c.dataset.id + '&q_year=' + y + '&q_month=' + mo, '_blank');
+  }
+});
+$('#from').addEventListener('change', (e) => { state.from = e.target.value || DATA.dates[0]; state.quick = ''; render(); });
+$('#to').addEventListener('change', (e) => { state.to = e.target.value || DATA.dates[DATA.dates.length - 1]; state.quick = ''; render(); });
+$('#onlyAvail').addEventListener('change', (e) => { state.onlyAvail = e.target.checked; render(); });
+
+$('#meta').innerHTML = '기준: ' + esc(DATA.origin) + ' 반경 ' + DATA.radiusKm + 'km · 아이 출생연도 ' + DATA.birthYears.join(', ') +
+  '년 이용 가능 시설 · 시설 ' + DATA.facilities.length + '곳 · 업데이트 ' + esc(DATA.generatedAt);
+$('#rule').textContent = '평일은 ' + hm(MIN) + ' 이후 회차만, 주말·공휴일은 전체 회차';
+$('#from').min = $('#to').min = DATA.dates[0];
+$('#from').max = $('#to').max = DATA.dates[DATA.dates.length - 1];
+render();
+</script>
+</body>
+</html>

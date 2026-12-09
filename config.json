@@ -1,0 +1,24 @@
+{
+  "_설명": "이 파일만 고치면 현황판 조건이 바뀝니다. 저장 후 '현황판 열기.bat'을 다시 실행하세요.",
+
+  "originFacility": "성내1동점",
+  "originName": "강동역",
+  "originLat": 37.5358,
+  "originLng": 127.1325,
+  "radiusKm": 8,
+
+  "childBirthYears": [2024],
+
+  "weekdayMinStart": "1530",
+
+  "favorites": ["성내1동점", "성내2동점", "암사1동점"],
+  "exclude": [],
+
+  "extraHolidays": [],
+
+  "driveFolder": "",
+
+  "includeGroupSlots": false,
+  "facilityCacheDays": 7,
+  "requestDelayMs": 150
+}

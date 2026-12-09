@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="키즈카페">
+<title>키즈카페 빈자리</title>
+<style>
+  @page { size: 100mm 180mm; margin: 5mm 4mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 15px; color: #1f2328; background: #f6f7f9;
+         padding: env(safe-area-inset-top) 10px 30px; }
+  h1 { font-size: 20px; margin: 12px 0 2px; }
+  .meta { font-size: 12px; color: #6e7781; margin-bottom: 8px; line-height: 1.45; }
+  .meta a { color: #0969da; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .bar button { border: 1px solid #d0d7de; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 14px; color: #1f2328; }
+  .bar button.on { background: #0969da; border-color: #0969da; color: #fff; }
+  .day { margin: 0 0 10px; break-inside: avoid; background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; overflow: hidden; }
+  .dh { background: #f6f8fa; padding: 7px 10px; font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  .dh.off { background: #fff0f0; color: #cf222e; }
+  .dh small { font-weight: 400; font-size: 12px; color: #6e7781; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; padding: 7px 10px; border-top: 1px solid #eef0f2;
+         align-items: baseline; text-decoration: none; color: inherit; }
+  .row .nm { font-weight: 600; white-space: nowrap; }
+  .row .nm small { font-weight: 400; color: #8c959f; font-size: 11px; }
+  .row .sl { text-align: right; min-width: 0; }
+  .sl span { display: inline-block; margin-left: 8px; white-space: nowrap; font-size: 14px; }
+  .sl b { color: #1a7f37; }
+  .sl .z { color: #b0b7bf; font-style: normal; }
+  .fav { color: #d4a72c; }
+  .muted { color: #a0a7b0; font-size: 13px; }
+  .skip { padding: 5px 10px 7px; font-size: 12px; color: #8c959f; border-top: 1px solid #eef0f2; }
+  .empty { padding: 30px 10px; text-align: center; color: #6e7781; }
+  @media print {
+    body { font-size: 8.5pt; background: #fff; padding: 0; }
+    h1 { font-size: 12pt; margin: 0 0 2px; }
+    .meta { font-size: 6.5pt; } .meta a, .bar { display: none; }
+    .day { margin-bottom: 7px; border-radius: 5px; }
+    .dh { font-size: 9.5pt; padding: 3px 6px; } .dh small { font-size: 7pt; }
+    .row { padding: 3px 6px; } .row .nm small, .skip { font-size: 6.5pt; }
+    .sl span { font-size: 8.5pt; margin-left: 5px; } .muted { font-size: 8pt; }
+  }
+</style>
+</head>
+<body>
+<h1>키즈카페 빈자리</h1>
+<div class="meta" id="meta"></div>
+<div class="bar" id="bar">
+  <button data-m="all">전체</button>
+  <button data-m="off">주말·공휴일</button>
+  <button data-m="work">평일</button>
+  <button data-m="fav">★만</button>
+</div>
+<div id="app"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const MIN = DATA.weekdayMinStart || '1600';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toDate = (s) => new Date(s + 'T00:00:00');
+const hm = (t) => { t = String(t).padStart(4, '0'); return t.slice(0, 2) + ':' + t.slice(2); };
+const isOff = (s) => { const w = toDate(s).getDay(); return w === 0 || w === 6 || !!DATA.holidays[s]; };
+const short = (n) => n.replace(/^(강동구|송파구|광진구|중랑구|동대문구|성동구|강남구|시립)\s*/, '');
+let mode = localStorage.getItem('kc_mode') || 'all';
+
+function slotsOf(f, d) {
+  const day = f.days[d];
+  if (!day || day.s !== 'open') return null;
+  let s = (day.slots || []).slice();
+  if (!isOff(d)) s = s.filter((x) => String(x.b).padStart(4, '0') >= MIN);
+  if (d === DATA.today) s = s.filter((x) => String(x.e).padStart(4, '0') > DATA.nowHm);
+  return s.sort((a, b) => String(a.b).localeCompare(String(b.b)));
+}
+
+function link(f, d) {
+  const [y, m] = d.split('-');
+  return DATA.base + '/user/kidsCafeResve/BD_selectKidsCafeResveCal.do?q_fcltyId=' + f.id + '&q_year=' + y + '&q_month=' + m;
+}
+
+function render() {
+  let h = '';
+  for (const d of DATA.dates) {
+    const off = isOff(d);
+    if (mode === 'off' && !off) continue;
+    if (mode === 'work' && off) continue;
+    if (!DATA.facilities.some((f) => f.days[d] && f.days[d].s === 'open')) continue;
+    const dt = toDate(d);
+    let rows = '', skipped = 0;
+    for (const f of DATA.facilities) {
+      if (mode === 'fav' && !f.fav) continue;
+      const day = f.days[d];
+      const s = slotsOf(f, d);
+      const total = s ? s.reduce((a, x) => a + x.l, 0) : 0;
+      if (!f.fav && total === 0) { if (s && s.length) skipped++; continue; }
+      let right;
+      if (!day || day.s === 'notopen') right = '<span class="muted">오픈 전</span>';
+      else if (day.s === 'closed') right = '<span class="muted">' + esc(day.r || '휴관') + '</span>';
+      else if (day.s !== 'open') right = '<span class="muted">예약불가</span>';
+      else if (!s.length) right = '<span class="muted">해당 회차 없음</span>';
+      else right = s.map((x) => '<span>' + hm(x.b) + ' ' + (x.l > 0 ? '<b>' + x.l + '</b>' : '<i class="z">마감</i>') + '</span>').join('');
+      rows += '<a class="row" href="' + esc(link(f, d)) + '" target="_blank" rel="noopener"><div class="nm">' + (f.fav ? '<span class="fav">★</span>' : '') +
+        esc(short(f.short)) + (f.fav ? '' : ' <small>' + f.dist + 'km</small>') + '</div><div class="sl">' + right + '</div></a>';
+    }
+    h += '<div class="day"><div class="dh' + (off ? ' off' : '') + '"><span>' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' (' + DOW[dt.getDay()] + ')' +
+      (DATA.holidays[d] ? ' ' + esc(DATA.holidays[d]) : '') + (d === DATA.today ? ' 오늘' : '') + '</span><small>' + (off ? '전체 회차' : hm(MIN) + ' 이후') + '</small></div>' +
+      rows + (skipped ? '<div class="skip">자리 없는 시설 ' + skipped + '곳 생략</div>' : '') + '</div>';
+  }
+  document.getElementById('app').innerHTML = h || '<div class="empty">해당하는 날짜가 없어요.</div>';
+  document.querySelectorAll('#bar button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
+}
+
+document.getElementById('bar').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.m; localStorage.setItem('kc_mode', mode); render();
+});
+document.getElementById('meta').innerHTML = '<b>' + esc(DATA.generatedAt) + '</b> 기준 · ' + esc(DATA.origin) + ' ' + DATA.radiusKm + 'km · 숫자 = 남은 자리<br>' +
+  '평일 ' + hm(MIN) + ' 이후 / 주말·공휴일 전체 회차 · ★ 자주 가는 곳은 항상 표시<br>줄을 누르면 예약 페이지로 가요 · <a href="pc.html">PC용 표 보기</a>';
+render();
+</script>
+</body>
+</html>
